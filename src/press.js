@@ -115,6 +115,8 @@ void main() {
   vec3 uv = c * vec3(0.105, 0.07, 0.36) * (0.9 + 0.3 * g) + vec3(0.012, 0.006, 0.05); float q = length(p - uEye.xy - vec2(1.5 * uSide, 1.5)); uv += vec3(0.95, 0.40, 0.10) * (0.20 * exp(-pow((q - 17.0) / 7.0, 2.0)) + 0.10 * exp(-q * q / 90.0)) * step(p.y, POND); uv += vec3(0.0, 0.10, 0.16) * smoothstep(POND, SIZE.y, p.y); uv += th * win * vec3(0.0, 0.55, 0.5) * 0.8;
   color = vec4(mix(mix(day, behind, uLight), uv, uUv), 1.0);
 }`;
+const PHOTO_F = HEAD + `
+in vec2 vP; in vec3 vN; out vec4 color; uniform sampler2D uPhoto; void main() { color = texture(uPhoto, vec2(vP.x / SIZE.x, 1.0 - vP.y / SIZE.y)) * uGhost; }`;
 const SHADE_V = HEAD + PLACE + `
 layout(location = 0) in vec2 aP; out vec2 vP; uniform vec3 uDrop; void main() { vP = (aP - 0.5) * (SIZE + 90.0); vec3 P = place(vP + SIZE * 0.5); gl_Position = show(vec3(P.xy + uDrop.xy, P.z - uDrop.z)); }`;
 const SHADE_F = HEAD + `
@@ -125,7 +127,7 @@ export function createPress(canvas, notes) {
   const gl = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true }); if (!gl) return null;
   const compile = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(s)); return s; };
   const program = (v, f) => { const p = gl.createProgram(); gl.attachShader(p, compile(gl.VERTEX_SHADER, v)); gl.attachShader(p, compile(gl.FRAGMENT_SHADER, f)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(p)); const where = {}; return { p, u: (n) => (where[n] !== undefined ? where[n] : (where[n] = gl.getUniformLocation(p, n))) }; };
-  const ink = program(INK_V, INK_F), type = program(TYPE_V, TYPE_F), paper = program(PAPER_V, PAPER_F), shade = program(SHADE_V, SHADE_F), flat = program(`#version 300 es\nvoid main() { gl_Position = vec4(gl_VertexID == 1 ? 3 : -1, gl_VertexID == 2 ? 3 : -1, 0, 1); }`, `#version 300 es\nprecision mediump float; uniform vec4 uColor; out vec4 color; void main() { color = uColor; }`);
+  const ink = program(INK_V, INK_F), type = program(TYPE_V, TYPE_F), paper = program(PAPER_V, PAPER_F), shade = program(SHADE_V, SHADE_F), photo = program(PAPER_V, PHOTO_F), flat = program(`#version 300 es\nvoid main() { gl_Position = vec4(gl_VertexID == 1 ? 3 : -1, gl_VertexID == 2 ? 3 : -1, 0, 1); }`, `#version 300 es\nprecision mediump float; uniform vec4 uColor; out vec4 color; void main() { color = uColor; }`);
   let made = []; const buffer = (target, data) => { const b = gl.createBuffer(); gl.bindBuffer(target, b); gl.bufferData(target, data, gl.STATIC_DRAW); made.push(b); return b; };
   const array = (set) => { const a = gl.createVertexArray(); gl.bindVertexArray(a); set(); gl.bindVertexArray(null); return a; };
   const attrib = (i, n, t, norm, stride, at, each = 0) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, t, norm, stride, at); if (each) gl.vertexAttribDivisor(i, each); };
@@ -165,10 +167,26 @@ export function createPress(canvas, notes) {
   const e = inEye(sides.front.eye), c = Math.cos(e.spin), q = Math.sin(e.spin);
   function inner(s) { const dx = (s.focus[0] - e.x) / e.size, dy = (s.focus[1] - e.y) / e.size; return { ...s, focus: [W / 2 + c * dx + q * dy, H / 2 - q * dx + c * dy], scale: s.scale * e.size, spin: s.spin + e.spin }; }
   function outer(s) { const u = s.focus[0] - W / 2, v = s.focus[1] - H / 2; return { ...s, focus: [e.x + (c * u - q * v) * e.size, e.y + (q * u + c * v) * e.size], scale: s.scale / e.size, spin: s.spin - e.spin }; }
+  // a small picture of the note. from far away it looks the same as all the lines, and it's a lot less work
+  const SMALL = [W * 6, H * 6], pic = gl.createTexture(), flatTo = gl.createFramebuffer(), smooth = gl.createFramebuffer(), layer = gl.createRenderbuffer(), NEAR = [500, 800]; let last = '', version = 0;
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, pic); gl.texStorage2D(gl.TEXTURE_2D, 9, gl.RGBA8, ...SMALL); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); gl.activeTexture(gl.TEXTURE0);
+  gl.bindRenderbuffer(gl.RENDERBUFFER, layer); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, 4, gl.RGBA8, ...SMALL); gl.bindFramebuffer(gl.FRAMEBUFFER, smooth); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, layer); gl.bindFramebuffer(gl.FRAMEBUFFER, flatTo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, pic, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  function picture(s) {
+    const key = [Math.round(s.light * 8), Math.round(s.uv * 8), version].join(); if (key === last) return; last = key;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, smooth); gl.viewport(0, 0, ...SMALL); gl.clear(gl.COLOR_BUFFER_BIT);
+    note({ ...s, focus: [W / 2, H / 2], scale: 6, turn: [1, 0, 0, 0, 1, 0, 0, 0, 1], mid: SMALL.map((v) => v / 2), view: SMALL, bend: [0, 0], blink: 0, far: 1e9, back: false, spin: 0 }, 9);
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, smooth); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, flatTo); gl.blitFramebuffer(0, 0, ...SMALL, 0, 0, ...SMALL, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.activeTexture(gl.TEXTURE1); gl.generateMipmap(gl.TEXTURE_2D); gl.activeTexture(gl.TEXTURE0); gl.viewport(0, 0, s.view[0], s.view[1]);
+  }
   function note(s, deep = 0) {
-    const back = s.back; const u = use(paper, s, back); gl.uniform1f(u('uFeet'), s.feet); gl.bindVertexArray(sheet); gl.drawElements(gl.TRIANGLES, cells.length, gl.UNSIGNED_SHORT, 0);
+    const back = s.back; if (!deep && !back) picture(s);
+    const u = use(paper, s, back); gl.uniform1f(u('uFeet'), s.feet); gl.bindVertexArray(sheet); gl.drawElements(gl.TRIANGLES, cells.length, gl.UNSIGNED_SHORT, 0);
     if (s.light > 0.01) printed({ ...s, uv: 0 }, !back, 0.30 * s.light); printed(s, back, 1);
-    if (!back && deep < 2 && s.blink < 0.9) { const i = { ...inner(s), bend: [0, 0], blink: 0 }, tall = i.scale * H, off = Math.hypot(i.focus[0] - W / 2, i.focus[1] - H / 2) * i.scale; if (tall > 9 && off < tall + s.view[0] + s.view[1]) { note(i, deep + 1); if (s.blink > 0.001) { use(ink, s, false); lines(sides.front, sides.front.marks.lid, sides.front.marks.end); } } }
+    if (back || deep > 1 || s.blink > 0.9) return;
+    const i = { ...inner(s), bend: [0, 0], blink: 0 }, tall = i.scale * H, off = Math.hypot(i.focus[0] - W / 2, i.focus[1] - H / 2) * i.scale; if (tall < 3 || off > tall + s.view[0] + s.view[1]) return;
+    if (tall > NEAR[0]) note(i, deep + 1);
+    if (tall < NEAR[1]) { const v = use(photo, i, false, Math.min(1, (NEAR[1] - tall) / (NEAR[1] - NEAR[0]))); gl.uniform1i(v('uPhoto'), 1); gl.bindVertexArray(sheet); gl.drawElements(gl.TRIANGLES, cells.length, gl.UNSIGNED_SHORT, 0); }
+    if (s.blink > 0.001) { use(ink, s, false); lines(sides.front, sides.front.marks.lid, sides.front.marks.end); }
   }
   return {
     gl, sides,
@@ -177,7 +195,7 @@ export function createPress(canvas, notes) {
     shadow(s, drop, soft, dark) { const u = use(shade, s, false); gl.uniform3f(u('uDrop'), ...drop); gl.uniform1f(u('uSoft'), soft); gl.uniform1f(u('uShade'), dark); gl.bindVertexArray(sheet); gl.drawElements(gl.TRIANGLES, cells.length, gl.UNSIGNED_SHORT, 0); },
     note,
     // lines that aren't printed but written, like the signature
-    write(side, m) { const old = extra[side]; if (old) { for (const b of old.all) gl.deleteBuffer(b); gl.deleteVertexArray(old.ink); for (const a of old.from.values()) gl.deleteVertexArray(a); } made = []; extra[side] = m && upload(m); if (m) extra[side].all = made; },
+    write(side, m) { version++; const old = extra[side]; if (old) { for (const b of old.all) gl.deleteBuffer(b); gl.deleteVertexArray(old.ink); for (const a of old.from.values()) gl.deleteVertexArray(a); } made = []; extra[side] = m && upload(m); if (m) extra[side].all = made; },
     // a flat colour over everything drawn so far
     veil([r, g, b], a) { gl.useProgram(flat.p); gl.uniform4f(flat.u('uColor'), r * a, g * a, b * a, a); gl.drawArrays(gl.TRIANGLES, 0, 3); },
   };
