@@ -27,7 +27,7 @@ function ink() {
 let fit = 1, place = [0, 0], mid = [0, 0], res = 1, dpr = 1, near = 0, wide = false;
 function layout() {
   dpr = min(devicePixelRatio || 1, 3) * res; const w = innerWidth, h = innerHeight; canvas.width = round(w * dpr); canvas.height = round(h * dpr);
-  const r = $('#place').getBoundingClientRect(); wide = w > 820; fit = min(r.width / W, r.height / H); place = [r.left + r.width / 2, r.top + r.height / 2]; mid = [w / 2, h / 2];
+  const r = $('#place').getBoundingClientRect(); wide = r.left > w * 0.3; fit = min(r.width / W, r.height / H); place = [r.left + r.width / 2, r.top + r.height / 2]; mid = [w / 2, h / 2];
 }
 addEventListener('resize', layout);
 
