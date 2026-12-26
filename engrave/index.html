@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>engraving bill</title>
+<style>
+body { margin: 24px; font: 17px/1.5 'helvetica neue', arial, sans-serif; background: #f4c430; color: #15204a; }
+canvas { width: min(380px, 100%); background: #fff7dc; margin: 16px 12px 16px 0; vertical-align: top; }
+button { font: inherit; font-weight: 600; padding: 12px 20px; border: 0; background: #15204a; color: #fff7dc; cursor: pointer; }
+</style>
+<p id="say">this takes a few seconds.</p>
+<button id="save" disabled>save duck.bin</button>
+<div><canvas id="front"></canvas><canvas id="back"></canvas></div>
+<script type="module">
+import { engrave, NOTE } from './engrave.js';
+import { pack } from './pack.js';
+const sides = [engrave(false), engrave(true)], K = 10;
+['front', 'back'].forEach((id, i) => {
+  const c = document.getElementById(id), g = c.getContext('2d'); c.width = NOTE.w * K; c.height = 84 * K; g.scale(K, K); g.translate(0, -24); g.lineCap = 'round'; g.strokeStyle = g.fillStyle = '#15204a';
+  for (const l of sides[i].lines) for (let k = 1; k < l.length; k++) { g.lineWidth = Math.max(0.04, l[k].w * l[k].r * 0.8); g.beginPath(); g.moveTo(l[k - 1].x, l[k - 1].y); g.lineTo(l[k].x, l[k].y); g.stroke(); }
+  const { x, y, r } = sides[i].eye; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+});
+document.querySelector('#say').textContent = `${sides[0].lines.length} lines on the front, ${sides[1].lines.length} on the back.`;
+window.bin = pack(sides);
+const save = document.querySelector('#save'); save.disabled = false;
+save.onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([window.bin])); a.download = 'duck.bin'; a.click(); };
+</script>
+</html>

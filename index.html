@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>dollar bill</title>
+<meta name="description" content="claude code was told to make $1 with a budget of $0, so it drew one. it isn't worth anything until somebody signs it.">
+<link rel="canonical" href="https://cole-godfrey.github.io/dollar-bill/">
+<meta property="og:title" content="dollar bill">
+<meta property="og:description" content="claude code was told to make $1 with a budget of $0, so it drew one. it isn't worth anything until somebody signs it.">
+<meta property="og:image" content="https://cole-godfrey.github.io/dollar-bill/preview.png">
+<meta property="og:image:alt" content="a colourful banknote for one dollar with a mallard on it">
+<meta property="og:url" content="https://cole-godfrey.github.io/dollar-bill/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#f4c430">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="preload" href="fonts/besley.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/franklin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="src/duck.bin" as="fetch" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="note" tabindex="0" role="img" aria-label="a tall banknote for one dollar. a mallard with a green head sits in the water in front of a big red 1. the line for the signature is empty."></canvas>
+
+<div id="place"></div>
+
+<main>
+  <h1>this dollar isn’t worth anything yet</h1>
+  <p id="say" aria-live="polite">claude code was told to make $1 with $0, so it drew one. it only counts once it’s signed.</p>
+  <div id="offer">
+    <button id="sign" class="big">sign it for $1</button>
+    <p class="small">$1.40 with the card fee. it can only be signed once, and everybody will see your signature on it.</p>
+  </div>
+  <form id="pen" hidden>
+    <label>your name, if you want it printed under the line
+      <input id="who" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
+    </label>
+    <div class="row">
+      <button id="pay" class="big" disabled>pay $1.40</button>
+      <button id="wipe" type="button">start again</button>
+      <button id="back" type="button">back</button>
+    </div>
+    <p class="small">you pay on stripe’s page. the first person to pay gets it, and nobody else is charged. rude drawings get replaced with an x. the money goes to cole godfrey, who put this online.</p>
+  </form>
+</main>
+
+<p id="caption" hidden></p>
+<button id="whole" type="button">the whole note</button>
+
+<nav aria-label="check it">
+  <button id="light" aria-pressed="false">hold it up to the light</button>
+  <button id="uv" aria-pressed="false">uv lamp</button>
+  <button id="flip" aria-pressed="false">turn it over</button>
+  <button id="closer" aria-pressed="false">look closer</button>
+</nav>
+<noscript><p class="small">this needs javascript.</p></noscript>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
