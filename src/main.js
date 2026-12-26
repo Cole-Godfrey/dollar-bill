@@ -71,6 +71,7 @@ function frame(now) {
   if (!turn.held) { turn.vy += (rest - turn.y) * 46 * dt - turn.vy * 8.5 * dt; turn.vx += (0 - turn.x) * 60 * dt - turn.vx * 10 * dt; turn.y += turn.vy * dt; turn.x += turn.vx * dt; }
   const rx = (turn.x + sway * (0.055 * sin(time * 0.63) + tilt[0])) * (1 - flat), ry = (turn.y + sway * (0.13 * sin(time * 0.47 + 0.5) + tilt[1])) * (1 - flat) + flat * rest;
   glow.light += ((on.light && !pen ? 1 : 0) - glow.light) * k(7); glow.uv += ((on.uv && !pen ? 1 : 0) - glow.uv) * k(7);
+  if (!blink && cam.z > 30) nextBlink = max(nextBlink, time + 1.5); // not while somebody is flying into his eye
   if (time > nextBlink) { blink += dt * 9; if (blink > 2) { blink = 0; nextBlink = time + 3.5 + Math.random() * 6; } }
   if (paper && shown < 1 && time > 1.2) { shown = still ? 1 : min(1, shown + dt / 2.6); ink(); }
   draw(rx, ry);
