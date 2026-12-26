@@ -12,7 +12,7 @@ until then you can hold it up to the light, put it under a uv lamp, turn it over
 
 ## how it's made
 
-made with claude code. it's plain javascript and webgl 2, with no libraries, no build step and no pictures. the note is made of lines that are drawn again for every frame, so it stays sharp however close you get.
+made with claude code. it's plain javascript and webgl 2, with no libraries and no build step. the note isn't a picture, it's lines that are drawn again for every frame, so it stays sharp however close you get.
 
 the duck is a 3d shape written as a formula. `engrave/` puts a light on him and turns him into about 300 lines per side, the way an engraver would. up close those lines are text. his front is the chapter about where money comes from in the wealth of nations (1776), and his back is the law that created the dollar (1792). the spacing is worked out so the last word ends on the last line.
 
