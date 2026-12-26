@@ -53,7 +53,7 @@ export function typed(name) {
 const curved = (p) => { if (p.length < 3) return p; const out = []; for (let i = 0; i < p.length - 1; i++) { const a = p[i - 1] ?? p[i], b = p[i], c = p[i + 1], d = p[i + 2] ?? c; for (let k = 0; k < 5; k++) { const t = k / 5, u = t * t, v = u * t; out.push([0, 1].map((j) => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * u + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * v))); } } out.push(p[p.length - 1]); return out; };
 
 // everything on the signature line. the pen has a flat tip: thin going up to the right, thick going down
-export function written({ strokes = [], name = '', on = '' }, ink = '#1c37a0', print_ = '#15204a') {
+export function written({ strokes = [], name = '', on = '' }, ink = '#1c37a0', small = '#15204a') {
   const mesh = new Mesh();
   for (const s of strokes) {
     if (s.length < 2) { const [x, y] = s[0]; mesh.area(Array.from({ length: 14 }, (_, i) => [x + 0.32 * cos((i / 14) * 2 * PI), y + 0.32 * sin((i / 14) * 2 * PI)]), ink); continue; }
@@ -61,7 +61,15 @@ export function written({ strokes = [], name = '', on = '' }, ink = '#1c37a0', p
     for (let k = 0; k < 4; k++) w = w.map((v, i) => ((w[i - 1] ?? v) + v + (w[i + 1] ?? v)) / 3);
     mesh.line(p, w.map((v, i) => v * min(1, 0.45 + i / 5, 0.25 + (n - i) / 7)), ink);
   }
-  const y = SIGN.y + SIGN.h + 0.9, right = on || 'not valid until signed', who = name ? `${name}, treasurer` : 'treasurer';
-  print(mesh, who, SIGN.x, y, 1.12, print_); if (who.length < 26 || on) print(mesh, right, SIGN.x + SIGN.w, y, 1.12, print_, { align: 1 });
+  // under the line: who, and when. if both don't fit, the least important words go first
+  const y = SIGN.y + SIGN.h + 0.9, wide = (t) => [...capitals(t)].reduce((n, c) => n + step(c), 0) * 1.12, right = on || 'not valid until signed', fits = ([a, b]) => wide(a) + wide(b) < SIGN.w - 0.8;
+  const [left, end] = [[name ? `${name}, treasurer` : 'treasurer', right], [name, right], [`${name}, treasurer`, '']].find(fits) ?? [name, ''];
+  print(mesh, left, SIGN.x, y, 1.12, small); if (end) print(mesh, end, SIGN.x + SIGN.w, y, 1.12, small, { align: 1 });
   return mesh.done();
+}
+
+// the first part of a signature, the way it looked while it was being written. t goes from 0 to 1
+export function partly(strokes, t) {
+  let left = strokes.reduce((n, s) => n + s.length + 3, 0) * t; const out = [];
+  for (const s of strokes) { if (left < 1) break; out.push(s.slice(0, Math.ceil(left))); left -= s.length + 3; } return out;
 }

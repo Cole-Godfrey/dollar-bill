@@ -1,25 +1,26 @@
 import { unpack as unpackDuck } from './duck.js';
 import { buildFront, buildBack, W, H, SIGN } from './note.js';
 import { createPress } from './press.js';
-import { pack, unpack, typed, written, cleanName, FIELD } from './pen.js';
+import { pack, unpack, typed, written, partly, cleanName, FIELD } from './pen.js';
 import { flight, toNote, zoomAt } from './camera.js';
 import { quack } from './quack.js';
 
 const $ = (q) => document.querySelector(q), { PI, cos, sin, min, max, abs, hypot, exp, log, round } = Math;
 const clamp = (v, a, b) => min(b, max(a, v)), smooth = (t) => t * t * (3 - 2 * t), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const canvas = $('#note'), body = document.body, KEY = 'dollar-bill';
-const [bin, money, act, state] = await Promise.all([fetch('src/duck.bin').then((r) => r.arrayBuffer()), fetch('src/money.txt').then((r) => r.text()), fetch('src/act.txt').then((r) => r.text()), fetch(`dollar.json?${Date.now()}`).then((r) => r.json())]);
+const news = () => fetch(`dollar.json?${Date.now()}`).then((r) => r.json());
+let [bin, money, act, state] = await Promise.all([fetch('src/duck.bin').then((r) => r.arrayBuffer()), fetch('src/money.txt').then((r) => r.text()), fetch('src/act.txt').then((r) => r.text()), news()]);
 const duck = unpackDuck(bin), notes = { front: buildFront(duck.front, money), back: buildBack(duck.back, act) }, press = createPress(canvas, notes), eye = duck.front.eye;
 if (!press) { $('#say').textContent = 'this needs webgl 2, which your browser has turned off.'; throw new Error('no webgl 2'); }
 
 // ---- what's on the signature line
 const WHOLE = { x: W / 2, y: H / 2, z: 1, spin: 0 }, thanks = new URLSearchParams(location.search).has('thanks');
 const mine = (() => { try { return localStorage.getItem(KEY); } catch { return null; } })();
-let paper = unpack(state.signature), pen = null; // paper: how everybody sees it. pen: what's being written now
+let paper = unpack(state.signature), pen = null, shown = 0; // paper: how everybody sees it. pen: what's being written now
 const day = (d) => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 function ink() {
   if (pen) press.write('front', written({ strokes: [...pen.strokes, ...(pen.now ? [pen.now] : []), ...(pen.strokes.length || pen.now ? [] : typed(pen.name))], name: pen.name }));
-  else press.write('front', written(paper ? { ...paper, on: state.on ? day(state.on) : 'signed' } : {}));
+  else press.write('front', written(paper && shown ? { strokes: partly(paper.strokes, shown), name: shown < 1 ? '' : paper.name, on: shown < 1 ? '' : state.on ? day(state.on) : 'signed' } : {}));
 }
 
 // ---- where everything is
@@ -71,6 +72,7 @@ function frame(now) {
   const rx = (turn.x + sway * (0.055 * sin(time * 0.63) + tilt[0])) * (1 - flat), ry = (turn.y + sway * (0.13 * sin(time * 0.47 + 0.5) + tilt[1])) * (1 - flat) + flat * rest;
   glow.light += ((on.light && !pen ? 1 : 0) - glow.light) * k(7); glow.uv += ((on.uv && !pen ? 1 : 0) - glow.uv) * k(7);
   if (time > nextBlink) { blink += dt * 9; if (blink > 2) { blink = 0; nextBlink = time + 3.5 + Math.random() * 6; } }
+  if (paper && shown < 1 && time > 1.2) { shown = still ? 1 : min(1, shown + dt / 2.6); ink(); }
   draw(rx, ry);
 }
 const turned = (rx, ry) => { const a = cos(rx), b = sin(rx), c = cos(ry), d = sin(ry); return [c, b * d, -a * d, 0, a, b, d, -b * c, a * c]; };
@@ -152,26 +154,31 @@ function moveStroke(e) { if (!pen.now) return; for (const q of e.getCoalescedEve
 function endStroke() { if (!pen.now) return; const strokes = [...pen.strokes, pen.now]; pen.now = null; const p = pack({ strokes, name: pen.name }); if (p) { pen.strokes = strokes; $('#say').textContent = 'write on the line with your finger or your mouse.'; } else $('#say').textContent = 'the pen’s empty. start again if you want to change something.'; ink(); ready(); }
 $('#sign').onclick = startPen; $('#back').onclick = stopPen; $('#wipe').onclick = () => { pen.strokes = []; $('#who').value = pen.name = ''; ink(); ready(); };
 $('#who').oninput = () => { pen.name = cleanName($('#who').value); ink(); ready(); };
-$('#pen').onsubmit = (e) => {
+$('#pen').onsubmit = async (e) => {
   e.preventDefault(); const ref = pack(pen); if (!ref || !state.pay) return; try { localStorage.setItem(KEY, ref); } catch { /* stripe remembers it anyway */ }
+  $('#pay').disabled = true; const now = await news().catch(() => state); if (now.signature || now.sold) return update(now); $('#pay').disabled = false;
   const link = new URL(state.pay); link.searchParams.set('client_reference_id', ref); location.href = link.href;
 };
 if (!state.pay) { $('#pen .small').textContent = 'you can’t pay yet. come back in a bit.'; $('#pay').remove(); }
 
 // ---- the text
-if (thanks && !paper && mine) { paper = unpack(mine); state.fresh = true; }
-if (paper) {
-  $('h1').textContent = 'this dollar is worth $1 now'; const who = paper.name ? `${paper.name.toLowerCase()} signed it` : 'somebody signed it';
-  $('#say').textContent = state.fresh ? 'thank you. it’s yours, and it’s real now. it takes a few minutes until everybody else sees your signature.' : `${who}${state.on ? ' on ' + day(state.on).toLowerCase() : ''} and paid a dollar for it, so that’s what it’s worth. claude code drew it because it was told to make $1 with a budget of $0.`;
-  $('#offer').innerHTML = ''; canvas.setAttribute('aria-label', canvas.getAttribute('aria-label').replace('the line for the signature is empty.', `it’s signed by ${paper.name || 'somebody'}.`));
-  if (thanks) { const b = document.createElement('button'); b.className = 'big'; b.textContent = 'save it'; b.onclick = () => save(b); $('#offer').append(b); }
+function texts() {
+  const say = (t) => { $('#say').textContent = $('#say').dataset.text = t; };
+  if (!paper && !state.sold) return say($('#say').textContent);
+  $('#sign')?.remove(); $('#offer .small')?.remove(); if (!paper) { $('h1').textContent = 'somebody just signed this dollar'; return say('their signature will be on it soon.'); }
+  $('h1').textContent = 'this dollar is worth $1 now'; canvas.setAttribute('aria-label', canvas.getAttribute('aria-label').replace('the line for the signature is empty.', `it’s signed by ${paper.name || 'somebody'}.`));
+  say(state.signature ? `${paper.name ? paper.name.toLowerCase() : 'somebody'} signed it on ${day(state.on).toLowerCase()} and paid a dollar for it, so that’s what it’s worth. claude code drew it because it was told to make $1 with $0.` : 'thank you. it’s real now. everybody else will see your signature within a day.');
+  if (thanks && !$('#offer button')) { const b = document.createElement('button'); b.className = 'big'; b.textContent = 'save it'; b.onclick = () => save(b); $('#offer').append(b); }
 }
-$('#say').dataset.text = $('#say').textContent;
+// somebody signed it while this page was open
+function update(now) { if (pen) stopPen(); state = now; const s = unpack(now.signature); if (s && !paper) { paper = s; shown = 0; home(); } texts(); }
+if (thanks && !paper && mine) paper = unpack(mine);
+texts(); if (!state.signature) { const timer = setInterval(async () => { if (document.hidden) return; const now = await news().catch(() => state); if (now.signature && !state.signature) { clearInterval(timer); update(now); } else if (now.sold && !state.sold) update(now); }, 45000); }
 
 // the whole note as one big picture, printed in tiles
 async function save(button) {
   const px = min(innerWidth, innerHeight) < 600 ? 28 : 40, w = W * px, h = H * px, out = document.createElement('canvas'), T = 1024; out.width = w; out.height = h; const g = out.getContext('2d'); button.disabled = true; const old = [canvas.width, canvas.height]; canvas.width = canvas.height = T;
-  for (let y = 0; y < h; y += T) for (let x = 0; x < w; x += T) { press.clear(T, T); const s = { ...shotOf(0, 0, WHOLE, [w / 2 - x, h / 2 - y], [T, T], px), light: 0, uv: 0, blink: 0, bend: [0, 0], turn: turned(0, 0), back: false, far: 1e9 }; press.note(s); g.drawImage(canvas, x, y); }
+  for (let y = 0; y < h; y += T) for (let x = 0; x < w; x += T) { press.clear(T, T); const s = { ...shotOf(0, 0, WHOLE, [w / 2 - x, h / 2 - y], [T, T], px), light: 0, uv: 0, blink: 0, bend: [0, 0], turn: turned(0, 0), back: false, far: 1e9, line: 0.62 }; press.note(s); g.drawImage(canvas, x, y); }
   [canvas.width, canvas.height] = old; const blob = await new Promise((ok) => out.toBlob(ok, 'image/png')), a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'one-dollar.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); button.disabled = false;
 }
 

@@ -43,12 +43,12 @@ void main() {
 }`;
 const INK_F = HEAD + LIGHT + `
 in vec4 vColor; in vec3 vN; in vec2 vP; in vec3 vD; flat in float vKind; in vec2 vDir; out vec4 color;
-uniform float uWords;
+uniform float uWords, uLine;
 void main() {
   float a = clamp(vD.y + 0.5 - abs(vD.x), 0.0, 1.0) * vD.z * vColor.a; vec3 c = vColor.rgb, n = normalize(vN); float l = lit(n);
   if (vKind == ${KIND.glow}.0) { if (min(min(vP.x, vP.y), min(SIZE.x - vP.x, SIZE.y - vP.y)) < 0.0) discard; float t = abs(vD.x) / vD.y; float g = vColor.a > 0.85 ? 1.0 : exp(-t * t * 5.0) * 0.6; color = vec4(c * a * g * uUv, 0.0); return; }
   if (vKind == ${KIND.lid}.0) { vec2 e = (vP - uEye.xy) / uEye.z; float edge = mix(-1.15, 1.15, uBlink) - 0.25 * (e.x * e.x); a *= clamp((edge - e.y) / max(fwidth(e.y), 1e-5) + 0.5, 0.0, 1.0); }
-  if (vKind == ${KIND.words}.0) { a *= mix(1.0, 0.34, uWords); if (vColor.a > 0.985 && vColor.a < 0.999) c = shift(c, n, vP); }
+  if (vKind == ${KIND.words}.0) { a *= mix(1.0, uLine, uWords); if (vColor.a > 0.985 && vColor.a < 0.999) c = shift(c, n, vP); }
   if (vKind == ${KIND.shift}.0) c = shift(c, n, vP);
   if (vKind == ${KIND.foil}.0) {
     // the shiny patch on his wing. tip it and the ones turn into zeros
@@ -144,7 +144,7 @@ export function createPress(canvas, notes) {
     gl.uniform2f(u('uFocus'), f[0], f[1]); gl.uniform2f(u('uMid'), s.mid[0], s.mid[1]); gl.uniform2f(u('uView'), s.view[0], s.view[1]); gl.uniform2f(u('uBend'), s.bend[0], s.bend[1]);
     const c = Math.cos(s.spin || 0), q = Math.sin(s.spin || 0); gl.uniformMatrix2fv(u('uBasis'), false, back ? [-c, -q, -q, c] : [c, q, -q, c]); gl.uniformMatrix3fv(u('uTurn'), false, s.turn); gl.uniform1f(u('uScale'), s.scale); gl.uniform1f(u('uFar'), s.far); gl.uniform1f(u('uSide'), back ? -1 : 1);
     gl.uniform1f(u('uLight'), s.light); gl.uniform1f(u('uUv'), s.uv); gl.uniform1f(u('uTime'), s.time); gl.uniform1f(u('uBlink'), s.blink); gl.uniform1f(u('uGhost'), ghost); const e = sides[back ? 'back' : 'front'].eye; gl.uniform3f(u('uEye'), e.x, e.y, e.r);
-    const px = s.scale * 0.33; gl.uniform1f(u('uWords'), Math.max(0, Math.min(1, (px - 5.5) / 6))); return u;
+    const px = s.scale * 0.33; gl.uniform1f(u('uWords'), Math.max(0, Math.min(1, (px - 5.5) / 6))); gl.uniform1f(u('uLine'), s.line ?? 0.34); return u;
   }
   const lines = (s, a, b) => { if (b.index > a.index) { gl.bindVertexArray(s.ink); gl.drawElements(gl.TRIANGLES, b.index - a.index, gl.UNSIGNED_INT, a.index * 4); } };
   const words = (s, a, b) => { if (b.letters > a.letters) { gl.bindVertexArray(typeArray(s, a.letters)); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, b.letters - a.letters); } };
