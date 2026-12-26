@@ -144,8 +144,10 @@ addEventListener('keydown', (e) => {
 });
 
 // ---- signing it
+// back to daylight, front side up
+function plain() { stopTour(); on.light = on.uv = false; body.classList.remove('light', 'uv'); for (const k of ['light', 'uv', 'flip']) press_(k, false); turn.side = 0; tell(''); }
 function startPen() {
-  if (paper) return; stopTour(); on.light = on.uv = false; body.classList.remove('light', 'uv'); press_('light', false); press_('uv', false); turn.side = 0; press_('flip', false); tell(''); pen = { strokes: [], now: null, name: $('#who').value };
+  if (paper) return; plain(); pen = { strokes: [], now: null, name: $('#who').value };
   $('#offer').hidden = true; $('#pen').hidden = false; $('#say').textContent = 'write on the line with your finger or your mouse.'; body.classList.add('pen'); layout(); const z = min(innerWidth * 0.94 / (FIELD.w * fit), $('#place').getBoundingClientRect().height * 0.8 / (FIELD.h * fit)); fly({ x: FIELD.x + FIELD.w / 2, y: FIELD.y + FIELD.h / 2, z: wide ? min(z, $('#place').getBoundingClientRect().width * 0.92 / (FIELD.w * fit)) : z, spin: 0 }, { secs: 1.1 }); ink(); ready();
 }
 function stopPen() { pen = null; body.classList.remove('pen'); $('#offer').hidden = false; $('#pen').hidden = true; $('#say').textContent = $('#say').dataset.text; layout(); fly(WHOLE); ink(); }
@@ -172,7 +174,7 @@ function texts() {
   if (thanks && !$('#offer button')) { const b = document.createElement('button'); b.className = 'big'; b.textContent = 'save it'; b.onclick = () => save(b); $('#offer').append(b); }
 }
 // somebody signed it while this page was open
-function update(now) { if (pen) stopPen(); state = now; const s = unpack(now.signature); if (s && !paper) { paper = s; shown = 0; home(); } texts(); }
+function update(now) { if (pen) stopPen(); state = now; const s = unpack(now.signature); if (s && !paper) { paper = s; shown = 0; plain(); home(); } texts(); }
 if (thanks && !paper && mine) paper = unpack(mine);
 texts(); if (!state.signature) { const timer = setInterval(async () => { if (document.hidden) return; const now = await news().catch(() => state); if (now.signature && !state.signature) { clearInterval(timer); update(now); } else if (now.sold && !state.sold) update(now); }, 45000); }
 

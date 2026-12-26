@@ -1,7 +1,7 @@
 // the signature. stripe passes on up to 200 letters with a payment, so the whole drawing has to fit in there
 import { SIGN, print } from './note.js';
 import { FONT, step, capitals } from './letters.js';
-import { Mesh } from './mesh.js';
+import { Mesh, KIND } from './mesh.js';
 
 const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', NAMES = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,'&-!?()$/:";
 export const FIELD = { x: SIGN.x - 1, y: SIGN.y - 2.2, w: SIGN.w + 2, h: SIGN.h + 5.4 }, LONGEST = 24; // where the pen writes, and letters in a name
@@ -59,7 +59,7 @@ export function written({ strokes = [], name = '', on = '' }, ink = '#1c37a0', s
     if (s.length < 2) { const [x, y] = s[0]; mesh.area(Array.from({ length: 14 }, (_, i) => [x + 0.32 * cos((i / 14) * 2 * PI), y + 0.32 * sin((i / 14) * 2 * PI)]), ink); continue; }
     const p = curved(s), n = p.length - 1; let w = p.map((q, i) => { const a = p[max(0, i - 2)], b = p[min(n, i + 2)], way = atan2(b[1] - a[1], b[0] - a[0]); return 0.19 + 0.40 * Math.abs(sin(way + 0.70)); });
     for (let k = 0; k < 4; k++) w = w.map((v, i) => ((w[i - 1] ?? v) + v + (w[i + 1] ?? v)) / 3);
-    mesh.line(p, w.map((v, i) => v * min(1, 0.45 + i / 5, 0.25 + (n - i) / 7)), ink);
+    w = w.map((v, i) => v * min(1, 0.45 + i / 5, 0.25 + (n - i) / 7)); mesh.line(p, w, ink); mesh.line(p, w, '#4f9dff', { kind: KIND.glow }); mesh.line(p, 2.2, '#2f6dff', { kind: KIND.glow, alpha: 0.5 }); // it glows under uv too
   }
   // under the line: who, and when. if both don't fit, the least important words go first
   const y = SIGN.y + SIGN.h + 0.9, wide = (t) => [...capitals(t)].reduce((n, c) => n + step(c), 0) * 1.12, right = on || 'not valid until signed', fits = ([a, b]) => wide(a) + wide(b) < SIGN.w - 0.8;
