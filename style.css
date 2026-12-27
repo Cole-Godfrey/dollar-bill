@@ -34,6 +34,7 @@ nav button { padding: 0 0.4em; font-size: 0.9375rem; line-height: 1.1; }
 .near #caption:not([hidden]) { opacity: 1; }
 #whole { position: fixed; top: max(14px, env(safe-area-inset-top)); right: var(--edge); opacity: 0; visibility: hidden; background: var(--fill); color: var(--on); }
 .near #whole { opacity: 1; visibility: visible; }
+#tilt { position: fixed; top: max(14px, env(safe-area-inset-top)); right: var(--edge); padding: 0 12px; font-size: 0.9375rem; } .near #tilt, .pen #tilt { display: none; }
 .near main { opacity: 0; visibility: hidden; }
 .pen { grid-template-rows: minmax(0, 1fr) auto; } .pen nav { display: none; }
 .pen main { background: var(--ground); margin: 0 calc(-1 * var(--edge)) calc(-1 * max(14px, env(safe-area-inset-bottom))); padding: 14px var(--edge) max(14px, env(safe-area-inset-bottom)); pointer-events: auto; }
@@ -44,11 +45,11 @@ nav button { padding: 0 0.4em; font-size: 0.9375rem; line-height: 1.1; }
   #place { grid-column: 2; grid-row: 1 / 3; } main { grid-column: 1; grid-row: 1; align-self: start; } nav { grid-column: 1; grid-row: 2; grid-template-columns: repeat(2, minmax(0, 15em)); align-self: end; }
   h1 { font-size: clamp(1.9rem, 4.5vw, 5.5rem); } nav button { text-align: left; padding: 0 0.9em; font-size: 1rem; } #say { margin-top: 1em; max-width: 27em; font-size: clamp(1.0625rem, 0.8rem + 0.65vw, 1.5rem); } #offer, #pen { margin-top: 1.4em; } .small { font-size: 1rem; line-height: 1.4; }
   #offer { grid-template-columns: 1fr; justify-items: start; } #offer .small, #pen .small { max-width: 29em; }
-  #caption { bottom: auto; top: max(28px, 3.5vh); left: var(--edge); transform: none; max-width: 24em; font-size: clamp(1.0625rem, 0.8rem + 0.65vw, 1.5rem); } #whole { top: max(28px, 3.5vh); }
+  #caption { bottom: auto; top: max(28px, 3.5vh); left: var(--edge); transform: none; max-width: 24em; font-size: clamp(1.0625rem, 0.8rem + 0.65vw, 1.5rem); } #whole, #tilt { top: max(28px, 3.5vh); }
   .pen main { margin: 0; padding: 0; background: none; }
 }
 @media (max-height: 520px) and (orientation: landscape) {
   body { padding-block: 14px; row-gap: 8px; } h1 { font-size: clamp(1.3rem, 3.9vw, 2.6rem); } #say { margin-top: 0.5em; font-size: 1rem; line-height: 1.35; } #offer, #pen { margin-top: 0.6em; }
-  #offer { grid-template-columns: auto 1fr; } .small { font-size: 0.8125rem; line-height: 1.3; } nav button { padding: 0 0.7em; font-size: 0.9375rem; } #caption, #whole { top: 14px; } .pen h1 { display: none; } .pen #say { margin: 0; } input { height: 44px; }
+  #offer { grid-template-columns: auto 1fr; } .small { font-size: 0.8125rem; line-height: 1.3; } nav button { padding: 0 0.7em; font-size: 0.9375rem; } #caption, #whole, #tilt { top: 14px; } .pen h1 { display: none; } .pen #say { margin: 0; } input { height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

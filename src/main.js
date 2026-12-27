@@ -69,7 +69,7 @@ function frame(now) {
   // the note follows the finger and settles on one of its sides
   const flat = pen ? 1 : 0, sway = (still ? 0 : 1) * (1 - flat) / (1 + max(0, log(cam.z)) * 1.6), rest = turn.side * PI;
   if (!turn.held) { turn.vy += (rest - turn.y) * 46 * dt - turn.vy * 8.5 * dt; turn.vx += (0 - turn.x) * 60 * dt - turn.vx * 10 * dt; turn.y += turn.vy * dt; turn.x += turn.vx * dt; }
-  const rx = (turn.x + sway * (0.055 * sin(time * 0.63) + tilt[0])) * (1 - flat), ry = (turn.y + sway * (0.13 * sin(time * 0.47 + 0.5) + tilt[1])) * (1 - flat) + flat * rest;
+  const rx = (turn.x + sway * (0.055 * sin(time * 0.63) + tilt[0])) * (1 - flat), ry = (turn.y + sway * (0.16 * sin(time * 0.47 + 0.5) + 0.6 * exp(-time * 0.8) * cos(time * 2.1) + tilt[1])) * (1 - flat) + flat * rest;
   glow.light += ((on.light && !pen ? 1 : 0) - glow.light) * k(7); glow.uv += ((on.uv && !pen ? 1 : 0) - glow.uv) * k(7);
   if (!blink && cam.z > 30) nextBlink = max(nextBlink, time + 1.5); // not while somebody is flying into his eye
   if (time > nextBlink) { blink += dt * 9; if (blink > 2) { blink = 0; nextBlink = time + 3.5 + Math.random() * 6; } }
@@ -123,8 +123,13 @@ function tap(e) {
 }
 const home = () => { stopTour(); fly(WHOLE); tell(state_()); };
 const state_ = () => (on.light ? 'light' : on.uv ? 'uv' : turn.side % 2 ? 'flip' : '');
-addEventListener('deviceorientation', (e) => { if (e.beta === null || pen) return; base ??= [e.beta, e.gamma]; base[0] += (e.beta - base[0]) * 0.012; base[1] += (e.gamma - base[1]) * 0.012; tilt = [clamp((e.beta - base[0]) * -0.02, -0.5, 0.5), clamp((e.gamma - base[1]) * 0.024, -0.6, 0.6)]; });
+// tilting the phone tilts the note. iphones only send this after asking, and they only ask when something is tapped
 let base = null;
+addEventListener('deviceorientation', (e) => {
+  if (e.beta === null || pen) return; const a = screen.orientation?.angle ?? 0, [x, y] = a === 90 ? [-e.gamma, e.beta] : a === 270 ? [e.gamma, -e.beta] : [e.beta, e.gamma];
+  if (!base || hypot(x - base[0], y - base[1]) > 70) base = [x, y]; base[0] += (x - base[0]) * 0.008; base[1] += (y - base[1]) * 0.008; tilt = [clamp((x - base[0]) * -0.02, -0.5, 0.5), clamp((y - base[1]) * 0.026, -0.65, 0.65)];
+});
+if (window.DeviceOrientationEvent?.requestPermission && !still) { $('#tilt').hidden = false; $('#tilt').onclick = () => { DeviceOrientationEvent.requestPermission().catch(() => {}); $('#tilt').hidden = true; }; }
 
 // ---- the buttons
 const lamp = (id, other) => () => { on[id] = !on[id]; on[other] = false; press_(id, on[id]); press_(other, false); body.classList.toggle('light', on.light); body.classList.toggle('uv', on.uv); if (!tour) tell(state_()); };
