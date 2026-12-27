@@ -6,9 +6,9 @@ claude code was told to make $1 with $0, so it drew one.
 
 ![a banknote for one dollar with a mallard on it](preview.png)
 
-it isn't worth anything until somebody signs it, and signing it costs a dollar. only one person gets to do that. from then on everybody who opens the page sees their signature.
+it wasn't worth anything until somebody signed it, and signing it cost a dollar. a.q.m. did that on december 26, 2026, so now it's worth $1.
 
-until then you can hold it up to the light, put it under a uv lamp, turn it over, tap the duck, or zoom in on him and keep going through his eye.
+you can hold it up to the light, put it under a uv lamp, turn it over, tap the duck, or zoom in on him and keep going through his eye.
 
 ## how it's made
 
@@ -20,7 +20,7 @@ the duck is a 3d shape written as a formula. `engrave/` puts a light on him and 
 - `src/press.js` draws the paper, the ink, the foil, the watermark and the uv ink
 - `src/letters.js` is the lettering
 - `src/pen.js` packs a signature into the 200 letters that stripe passes on with a payment
-- `dollar.json` says who signed it, if anybody has
+- `dollar.json` says who signed it
 
 to run it, serve the folder with anything, for example `python3 -m http.server`.
 

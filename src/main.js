@@ -129,7 +129,10 @@ addEventListener('deviceorientation', (e) => {
   if (e.beta === null || pen) return; const a = screen.orientation?.angle ?? 0, [x, y] = a === 90 ? [-e.gamma, e.beta] : a === 270 ? [e.gamma, -e.beta] : [e.beta, e.gamma];
   if (!base || hypot(x - base[0], y - base[1]) > 70) base = [x, y]; base[0] += (x - base[0]) * 0.008; base[1] += (y - base[1]) * 0.008; tilt = [clamp((x - base[0]) * -0.02, -0.5, 0.5), clamp((y - base[1]) * 0.026, -0.65, 0.65)];
 });
-if (window.DeviceOrientationEvent?.requestPermission && !still) { $('#tilt').hidden = false; $('#tilt').onclick = () => { DeviceOrientationEvent.requestPermission().catch(() => {}); $('#tilt').hidden = true; }; }
+if (window.DeviceOrientationEvent?.requestPermission && !still && matchMedia('(pointer: coarse)').matches) setTimeout(() => {
+  if (base) return; // it tilts without asking
+  $('#tilt').hidden = false; $('#tilt').onclick = () => { DeviceOrientationEvent.requestPermission().catch(() => {}); $('#tilt').hidden = true; };
+}, 800);
 
 // ---- the buttons
 const lamp = (id, other) => () => { on[id] = !on[id]; on[other] = false; press_(id, on[id]); press_(other, false); body.classList.toggle('light', on.light); body.classList.toggle('uv', on.uv); if (!tour) tell(state_()); };
